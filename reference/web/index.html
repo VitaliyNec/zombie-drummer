@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Барабаны к Zombie</title>
+<meta name="claude:search" content="Виртуальный барабанщик к песне Zombie группы The Cranberries, с нарисованным музыкантом за установкой и записанными звуками. Страница слушает гитару через микрофон, ловит темп и аккорды Em, C, G, D/F# и ведёт под них барабаны по форме песни. Есть сетка партии с правкой ударов, две установки, импорт MIDI, саундчек с замером задержки, запись для разбора и режим без гитары. Красная шапка, белое поле с барабанной нотацией. Drum accompaniment, backing drummer, jam along.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#160c0e);--ink:light-dark(#1b0f11,#f8eef0);--red:light-dark(#c91f37,#a8172d);--hit:light-dark(#c91f37,#ff5d73);--soft:light-dark(#f7e9eb,#2b171b);--line:light-dark(#dcc3c7,#54323a);--dim:light-dark(#6d5055,#c3a3a9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:28px}p{margin:0}
+.band{padding:24px max(16px,calc((100vw - 1240px)/2))}
+button,.file,select,input[type=number]{font:600 16px/1.2 "Golos Text",system-ui,sans-serif;min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 16px}
+button,.file{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;--rod:light-dark(#8a1022,#6d0e1d);--floor:light-dark(#a91529,#83101f)}
+header :focus-visible{outline-color:#fff}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px 28px;align-items:end}
+header h1{font-size:clamp(32px,4.6vw,50px)}
+.lead{max-width:46ch;margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.acts button{background:transparent;border-color:#fff;color:#fff}
+.acts .main{background:#fff;color:#a3142a}
+.now{display:flex;gap:22px;align-items:end;margin-top:18px}
+#chord{font-size:clamp(58px,8vw,92px);line-height:.85;min-width:2.05em;white-space:nowrap}
+.now dl{margin:0;display:flex;gap:20px}
+.now dt{font-size:14px}.now dd{margin:0;font-size:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stage svg{display:block;width:100%;height:auto;margin-top:-8px}
+.hear{display:grid;grid-template-columns:auto minmax(60px,1fr);gap:6px 14px;align-items:center;margin-top:14px;font-weight:500}
+.meter{height:10px;border-radius:5px;background:#0003;overflow:hidden}
+.meter i{display:block;height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+#status,#tip{grid-column:1/-1;min-height:24px}#tip{background:#fff;color:#a3142a;padding:10px 14px;border-radius:8px}
+@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#status{min-height:48px}}
+</style>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>Барабаны к Zombie</h1>
+      <p class="lead">Играй Em, C, G, D/F# по такту на аккорд. Барабанщик поймает твой темп и пойдёт по форме песни.</p>
+      <div class="acts">
+        <button class="main" id="listen">Слушать гитару</button>
+        <button id="demo">Послушать партию без гитары</button>
+        <button id="one" hidden>Сейчас «раз»</button>
+      </div>
+      <div class="now">
+        <div class="big" id="chord">Em</div>
+        <dl>
+          <div><dt>Темп</dt><dd class="big" id="bpm">83</dd></div>
+          <div><dt>Доля</dt><dd class="big" id="beat">1</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div id="stage"></div>
+  </div>
+  <div class="hear">
+    <span id="heard">Микрофон выключен</span><span class="meter"><i id="level"></i></span>
+    <p id="status" role="status">Нажми «Слушать гитару», дождись конца саундчека и начни с Em на первую долю.</p>
+    <p id="tip" hidden>Барабанов в микрофоне не слышу, значит ты в наушниках. Чтобы барабаны не опаздывали, один раз измерь задержку в настройках ниже.</p>
+  </div>
+</header>
+
+<style>
+.form{background:var(--soft);padding-block:18px}
+.parts{display:flex;flex-wrap:wrap;gap:12px 14px}
+.part{flex:var(--n) 1 calc(var(--n)*32px + (var(--n) - 1)*4px)}
+.part>span{display:block;font-size:14px;font-weight:600;margin-bottom:4px;white-space:nowrap}
+.part>div{display:flex;gap:4px}
+.part button{flex:1;padding:0;min-width:30px;border-radius:5px;font-size:15px;color:var(--dim)}
+.part:has(button:only-child) span{white-space:normal}
+.part button.on{background:var(--red);border-color:var(--red);color:#fff}
+.part button.next{border-color:var(--hit);border-style:dashed;color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;cursor:pointer}
+.tick input{width:22px;height:22px;accent-color:var(--red);margin:0}
+</style>
+<section class="band form" aria-label="Форма песни">
+  <div class="parts" id="parts"></div>
+  <div class="tools">
+    <button id="prev">Часть назад</button><button id="next">Часть вперёд</button>
+    <label class="tick"><input type="checkbox" id="loop">Повторять текущую часть</label>
+  </div>
+</section>
+
+<style>
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px 18px;margin-top:14px}
+.bar h3{font:800 30px/1 "Sofia Sans Condensed","Arial Narrow",sans-serif;margin:0 0 6px 58px}
+.bar.on h3{color:var(--hit)}
+.staff{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px}
+.names{display:grid;grid-template-rows:repeat(6,1fr);font-size:13px;line-height:1;align-items:center;text-align:right;color:var(--dim)}
+.grid{position:relative;border-radius:4px}
+.grid svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+.head{position:absolute;inset-block:-4px;width:3px;margin-left:-1px;background:var(--ink);left:0;pointer-events:none}
+.scorehead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.scorehead div{display:flex;gap:10px;flex-wrap:wrap}
+.hint{color:var(--dim);max-width:70ch;margin-top:14px}
+</style>
+<section class="band">
+  <div class="scorehead"><h2 id="where">Вступление, круг 1 из 4</h2><div><button id="undo" disabled>Отменить</button><button id="reset" disabled>Вернуть исходную партию</button></div></div>
+  <div class="score" id="score"></div>
+  <p class="hint" id="hint">Нажми на клетку, чтобы поставить, усилить или убрать удар. У хэта крестик закрытый, кружок открытый. Правка меняет все такты с тем же рисунком.</p>
+</section>
+
+<style>
+.set{background:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 48px;margin-top:16px}
+.f{display:grid;gap:6px;margin-bottom:18px}.f>label,.f>span,legend{font-weight:600}
+.f small{font-size:14px;color:var(--dim)}
+fieldset{border:0;margin:0 0 18px;padding:0}legend{padding:0;margin-bottom:6px}
+.seg{display:flex}.seg label{flex:1;cursor:pointer}.seg input{position:absolute;opacity:0}
+.seg span{display:grid;place-items:center;min-height:44px;border:2px solid var(--line);background:var(--bg);font-weight:600}
+.seg label:first-child span{border-radius:8px 0 0 8px}.seg label:last-child span{border-radius:0 8px 8px 0;border-left:0}
+.seg :checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg :focus-visible+span{outline:3px solid var(--hit);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}select{width:100%}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row input[type=range]{flex:1 1 160px}
+.row output{font-weight:600;min-width:4.2em;font-variant-numeric:tabular-nums}
+.file{display:inline-grid;place-items:center;position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.tape{margin:6px 0 0;border-top:2px solid var(--line);padding-top:18px}.tape small{flex:1 1 240px}
+</style>
+<section class="band set">
+  <h2>Настройка</h2>
+  <div class="cols">
+    <div>
+      <div class="f"><label for="mic">Вход</label><select id="mic"><option value="">По умолчанию</option></select></div>
+      <div class="f"><label for="tune">Строй и каподастр</label><select id="tune"></select></div>
+      <div class="f"><span>Своя партия из MIDI</span>
+        <small>Нужен файл с ударными на 10-м канале, первый такт совпадает с первым тактом песни. Удары прозвучат как в файле, но в твоём темпе.</small>
+        <div class="row"><label class="file">Загрузить MIDI<input type="file" id="midi" accept=".mid,.midi,audio/midi"></label><button id="unmidi" hidden>Убрать MIDI</button></div>
+        <div class="row" id="shiftrow" hidden><button id="sh-" aria-label="Сдвинуть на такт раньше">−1 такт</button><output id="shift">0</output><button id="sh+" aria-label="Сдвинуть на такт позже">+1 такт</button></div>
+        <small id="midi-note" role="status"></small></div>
+    </div>
+    <div>
+      <div class="f"><label for="nudge">Сдвиг барабанов</label><div class="row"><input type="range" id="nudge" min="-150" max="150" step="5" value="0"><output id="nudge-v" for="nudge">без сдвига</output></div>
+        <small>Если барабаны запаздывают, веди влево.</small></div>
+      <div class="f"><span>Задержка звука: <span id="delay-v">не измерена</span></span>
+        <div class="row"><button id="measure">Измерить в наушниках</button></div>
+        <small id="delay-note" role="status">С колонками программа меряет её сама при каждом запуске. В наушниках прижми один наушник к микрофону и нажми кнопку, хватит одного раза.</small></div>
+      <fieldset><legend>Установка</legend>
+        <div class="seg"><label><input type="radio" name="kit" id="kit-zeppelin" value="zeppelin" checked><span>Red Zeppelin</span></label><label><input type="radio" name="kit" id="kit-pearl" value="pearl"><span>Black Pearl</span></label></div>
+      </fieldset>
+      <div class="f"><label for="vol">Громкость барабанов</label><div class="row"><input type="range" id="vol" min="0" max="100" value="80"><output id="vol-v" for="vol">80%</output></div></div>
+      <div class="f"><label for="tempo">Твой темп примерно</label><div class="row"><input type="range" id="tempo" min="52" max="150" value="83"><output id="tempo-v" for="tempo">83</output></div></div>
+    </div>
+  </div>
+  <div class="f tape"><span>Барабаны сбиваются?</span><div class="row"><button id="tape">Сохранить последнюю минуту</button><small id="tape-note" role="status">Файл с тем, что слышал микрофон. Он остаётся у тебя, пока ты сам его не отправишь.</small></div></div>
+</section>
+
+<style>.true{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 48px;margin-top:14px}.true p{max-width:62ch}a{color:inherit}</style>
+<section class="band">
+  <h2>Насколько это похоже на запись</h2>
+  <div class="true">
+    <p><b>Партия:</b> сведена из двух любительских расшифровок, <a href="https://www.cifraclub.com.br/the-cranberries/zombie/tabs-bateria/">Cifra Club</a> и <a href="https://www.guitaretab.com/c/cranberries/196587.html">Guitaretab</a>, и описания <a href="https://melodics.com/learn-to-play/zombie-by-the-cranberries-on-drums">урока Melodics</a>. Порядок частей сверен с <a href="https://tabs.ultimate-guitar.com/tab/the_cranberries/zombie_chords_844902">разбором на Ultimate Guitar</a> и длиной записи. Сила ударов и переход из куплета в припев подобраны, а не взяты с записи.</p>
+    <p><b>Звуки:</b> живые установки Black Pearl и Red Zeppelin из набора AVL Drumkits, автор Glen MacArthur, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Сэмплы подрезаны, сжаты в MP3 и сведены заново. Это не та установка, что на альбоме.</p>
+    <p><b>Клавиши:</b> пробел запускает и останавливает, стрелки влево и вправо переключают части, Enter отмечает «сейчас раз», если барабаны сбились.</p>
+  </div>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

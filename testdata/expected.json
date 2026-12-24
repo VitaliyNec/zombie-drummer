@@ -1,0 +1,65 @@
+{
+ "accel-80-to-100": {
+  "median_ms": 19.1,
+  "p95_ms": 27,
+  "lost_percent": 0,
+  "lock_seconds": 2.3,
+  "hits": 188
+ },
+ "drift-83-4pct": {
+  "median_ms": 13.2,
+  "p95_ms": 23.5,
+  "lost_percent": 0,
+  "lock_seconds": 2.2,
+  "hits": 187
+ },
+ "extra-two-beats": {
+  "median_ms": 4.4,
+  "p95_ms": 13.5,
+  "lost_percent": 4,
+  "lock_seconds": 2.2,
+  "hits": 273
+ },
+ "fast-118-distorted": {
+  "median_ms": 11,
+  "p95_ms": 20.5,
+  "lost_percent": 0,
+  "lock_seconds": 3.8,
+  "hits": 173
+ },
+ "laptop-mic-96": {
+  "median_ms": 5,
+  "p95_ms": 16.8,
+  "lost_percent": 0,
+  "lock_seconds": 2.9,
+  "hits": 173
+ },
+ "sloppy-84": {
+  "median_ms": 8.6,
+  "p95_ms": 39.1,
+  "lost_percent": 0,
+  "lock_seconds": 2.2,
+  "hits": 187
+ },
+ "slow-62-acoustic": {
+  "median_ms": 5,
+  "p95_ms": 15,
+  "lost_percent": 0,
+  "lock_seconds": 4.3,
+  "hits": 88
+ },
+ "steady-83-acoustic": {
+  "median_ms": 4,
+  "p95_ms": 14.6,
+  "lost_percent": 0,
+  "lock_seconds": 2.3,
+  "hits": 188
+ },
+ "steady-97-44100hz": {
+  "median_ms": 4.6,
+  "p95_ms": 10.1,
+  "lost_percent": 0,
+  "lock_seconds": 2.8,
+  "hits": 173
+ }
+}

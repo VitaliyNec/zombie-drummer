@@ -1,0 +1,18 @@
+# Rust
+/target/
+/spikes/**/target/
+**/*.rs.bk
+*.pdb
+
+# Записи и отчёты, которые программа делает локально
+/out/
+*.wav
+
+# Среда
+.vs/
+.idea/
+.vscode/
+*.log
+Thumbs.db
+desktop.ini
+.claude/settings.local.json

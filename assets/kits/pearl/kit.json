@@ -1,0 +1,204 @@
+{
+ "name": "Black Pearl",
+ "sample_rate": 44100,
+ "layers_soft_to_loud": {
+  "K": [
+   {
+    "file": "K1.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "K2.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "K3.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "K4.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "K5.flac",
+    "peak": 1.0
+   }
+  ],
+  "S": [
+   {
+    "file": "S1.flac",
+    "peak": 0.535
+   },
+   {
+    "file": "S2.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "S3.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "S4.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "S5.flac",
+    "peak": 1.0
+   }
+  ],
+  "T": [
+   {
+    "file": "T1.flac",
+    "peak": 0.712
+   },
+   {
+    "file": "T2.flac",
+    "peak": 0.943
+   },
+   {
+    "file": "T3.flac",
+    "peak": 0.918
+   },
+   {
+    "file": "T4.flac",
+    "peak": 0.94
+   },
+   {
+    "file": "T5.flac",
+    "peak": 1.0
+   }
+  ],
+  "F": [
+   {
+    "file": "F1.flac",
+    "peak": 0.478
+   },
+   {
+    "file": "F2.flac",
+    "peak": 0.897
+   },
+   {
+    "file": "F3.flac",
+    "peak": 0.946
+   },
+   {
+    "file": "F4.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "F5.flac",
+    "peak": 0.942
+   }
+  ],
+  "H": [
+   {
+    "file": "H1.flac",
+    "peak": 0.355
+   },
+   {
+    "file": "H2.flac",
+    "peak": 0.501
+   },
+   {
+    "file": "H3.flac",
+    "peak": 0.562
+   },
+   {
+    "file": "H4.flac",
+    "peak": 0.631
+   },
+   {
+    "file": "H5.flac",
+    "peak": 0.708
+   }
+  ],
+  "O": [
+   {
+    "file": "O1.flac",
+    "peak": 0.355
+   },
+   {
+    "file": "O2.flac",
+    "peak": 0.501
+   },
+   {
+    "file": "O3.flac",
+    "peak": 0.562
+   },
+   {
+    "file": "O4.flac",
+    "peak": 0.631
+   },
+   {
+    "file": "O5.flac",
+    "peak": 0.708
+   }
+  ],
+  "C": [
+   {
+    "file": "C1.flac",
+    "peak": 0.237
+   },
+   {
+    "file": "C2.flac",
+    "peak": 0.34
+   },
+   {
+    "file": "C3.flac",
+    "peak": 0.683
+   },
+   {
+    "file": "C4.flac",
+    "peak": 0.738
+   },
+   {
+    "file": "C5.flac",
+    "peak": 0.852
+   }
+  ],
+  "D": [
+   {
+    "file": "D1.flac",
+    "peak": 0.08
+   },
+   {
+    "file": "D2.flac",
+    "peak": 0.239
+   },
+   {
+    "file": "D3.flac",
+    "peak": 0.342
+   },
+   {
+    "file": "D4.flac",
+    "peak": 0.679
+   },
+   {
+    "file": "D5.flac",
+    "peak": 0.914
+   }
+  ],
+  "R": [
+   {
+    "file": "R1.flac",
+    "peak": 0.355
+   },
+   {
+    "file": "R2.flac",
+    "peak": 0.393
+   },
+   {
+    "file": "R3.flac",
+    "peak": 0.941
+   },
+   {
+    "file": "R4.flac",
+    "peak": 1.0
+   },
+   {
+    "file": "R5.flac",
+    "peak": 0.691
+   }
+  ]
+ }
+}
