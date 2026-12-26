@@ -40,8 +40,8 @@ const MARKS: usize = 2048;
 const COMMANDS: usize = 1024;
 /// Как часто поток проверяет, не пора ли остановиться, если событий нет.
 const POLL_MS: u32 = 100;
-/// Столько проверок подряд без единого события: устройства больше нет.
-const SILENT_POLLS: u32 = 20;
+/// Дольше двух секунд без передачи блоков считаем устройство потерянным.
+const STALL_LIMIT: Seconds = Seconds(2.0);
 /// Столько проверок ждём первый звук от микрофона, занятого только нами.
 const FIRST_POLLS: u32 = 10;
 
@@ -290,24 +290,36 @@ fn open(device: Device, id: Option<&str>, raw: bool) -> Result<Opened, SoundErro
     })
 }
 
-/// Ждёт событие и следит, чтобы устройство не замолчало навсегда.
+/// Драйвер может подавать события даже при пустом входе или постоянно полном выходе.
+/// Блок с нулевыми отсчётами тоже считается передачей данных.
+struct Progress {
+    last_block: Instant,
+}
+
+impl Progress {
+    fn check(&mut self, at: Instant, frames: usize) -> Result<(), WasapiError> {
+        if frames > 0 {
+            self.last_block = at;
+        } else if at - self.last_block > STALL_LIMIT {
+            return Err(WasapiError::EventTimeout);
+        }
+        Ok(())
+    }
+}
+
 struct Pulse {
     event: wasapi::Handle,
-    silent: u32,
+    progress: Progress,
 }
 
 impl Pulse {
     /// `true`: пора работать, `false`: просто проверить остановку.
     fn wait(&mut self) -> Result<bool, WasapiError> {
-        if self.event.wait_for_event(POLL_MS).is_ok() {
-            self.silent = 0;
-            return Ok(true);
+        let ready = self.event.wait_for_event(POLL_MS).is_ok();
+        if !ready {
+            self.progress.check(now(), 0)?;
         }
-        self.silent += 1;
-        if self.silent > SILENT_POLLS {
-            return Err(WasapiError::EventTimeout);
-        }
-        Ok(false)
+        Ok(ready)
     }
 }
 
@@ -342,7 +354,7 @@ impl Microphone {
         let microphone = Self {
             pulse: Pulse {
                 event: client.set_get_eventhandle().map_err(failed("events"))?,
-                silent: 0,
+                progress: Progress { last_block: now() },
             },
             reader: client.get_audiocaptureclient().map_err(failed("reading"))?,
             client,
@@ -450,7 +462,9 @@ fn capture(
             if !microphone.pulse.wait()? {
                 continue;
             }
+            let mut received = 0;
             while let Some((frames, info)) = microphone.read()? {
+                received += frames;
                 let jumped = expected.is_some_and(|e| e != info.index);
                 expected = Some(info.index + frames as u64);
                 let bytes = &microphone.bytes[..frames * align];
@@ -464,6 +478,7 @@ fn capture(
                 };
                 feed.push(frames, mono, mark);
             }
+            microphone.pulse.progress.check(now(), received)?;
         }
         microphone.client.stop_stream()
     });
@@ -492,7 +507,7 @@ fn render(
     let align = opened.format.get_blockalign() as usize;
     let mut pulse = Pulse {
         event: client.set_get_eventhandle().map_err(failed("events"))?,
-        silent: 0,
+        progress: Progress { last_block: now() },
     };
     let writer = client.get_audiorenderclient().map_err(failed("playback"))?;
     let clock = client.get_audioclock().map_err(failed("clock"))?;
@@ -530,6 +545,7 @@ fn render(
                 apply(&mut sampler, command);
             }
             let free = client.get_available_space_in_frames()? as usize;
+            pulse.progress.check(now(), free)?;
             if free == 0 {
                 continue;
             }
@@ -696,6 +712,42 @@ impl Sound for Live {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_events_cannot_keep_a_stalled_device_alive() {
+        let mut progress = Progress {
+            last_block: Instant(0.0),
+        };
+        assert!(progress.check(Instant(1.0), 480).is_ok());
+        for i in 1..=200 {
+            assert!(
+                progress
+                    .check(Instant(1.0 + f64::from(i) / 100.0), 0)
+                    .is_ok()
+            );
+        }
+        for device in [Device::Input, Device::Output] {
+            let Err(error) = progress.check(Instant(3.01), 0) else {
+                panic!("пустые события скрыли остановку устройства");
+            };
+            assert_eq!(
+                explain(device, "stream", &error),
+                SoundError::Lost { device }
+            );
+        }
+    }
+
+    #[test]
+    fn short_gaps_and_silent_blocks_keep_the_stream_alive() {
+        let mut progress = Progress {
+            last_block: Instant(0.0),
+        };
+        for second in 1..=12 {
+            let at = f64::from(second);
+            assert!(progress.check(Instant(at - 0.1), 0).is_ok());
+            assert!(progress.check(Instant(at), 480).is_ok());
+        }
+    }
 
     #[test]
     fn stereo_fits_any_number_of_channels() {

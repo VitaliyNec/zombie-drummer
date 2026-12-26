@@ -1,19 +1,16 @@
-//! Щелчки метронома: короткий высокий стук, который не спутать ни с барабаном, ни с гитарой.
+//! Деревянный метроном. Удар бойка и затухающие резонансы корпуса.
 //!
-//! Под стуком спрятан быстрый скользящий тон на все частоты барабанов. По нему программа узнаёт,
-//! через сколько и как её звук возвращается в микрофон, поэтому отдельный свист перед игрой не нужен.
+//! Широкополосная атака нужна и для замера задержки по четырём щелчкам отсчёта.
 
-use std::f64::consts::PI;
+use std::f64::consts::TAU;
 
 /// Сколько длится щелчок, секунды.
 const LENGTH: f64 = 0.05;
 /// Щелчки назначаются не больше чем на пару долей вперёд.
 const AHEAD: usize = 4;
 /// Высота и громкость.
-const USUAL: (f64, f64) = (1900.0, 0.3);
-const ACCENT: (f64, f64) = (2700.0, 0.45);
-/// Скользящий тон: откуда, куда, за сколько секунд и насколько громче стука.
-const GLIDE: (f64, f64, f64, f64) = (4800.0, 90.0, 0.035, 0.7);
+const USUAL: (f64, f64) = (895.0, 0.54);
+const ACCENT: (f64, f64) = (1240.0, 0.78);
 
 #[derive(Clone, Copy, Debug)]
 struct Click {
@@ -66,24 +63,39 @@ impl Clicks {
 }
 
 fn knock(rate: f64, (hz, level): (f64, f64)) -> Vec<f32> {
-    (0..(rate * LENGTH) as usize)
+    // У деревянного бруска высокие призвуки гаснут быстрее.
+    let mut sound: Vec<f32> = (0..(rate * LENGTH) as usize)
         .map(|i| {
             let t = i as f64 / rate;
-            // Полмиллисекунды на разгон, чтобы не было треска
-            let shape = (t / 0.0005).min(1.0) * (-t / 0.008).exp();
-            let tone = (2.0 * PI * hz * t).sin() + 0.4 * (2.0 * PI * hz * 1.51 * t).sin();
-            (level * (shape * tone + glide(t))) as f32
+            let mode = |freq: f64, decay: f64| (TAU * freq * t).sin() * (-t / decay).exp();
+            let wood = mode(hz, 0.009)
+                + 0.63 * mode(hz * 2.67, 0.004)
+                + 0.28 * mode(hz * 4.38, 0.0016)
+                + 0.46 * mode(475.0, 0.006);
+            // Короткий контакт бойка с деревом и слабый отскок.
+            let tap = |time: f64| {
+                let x = time.max(0.0) / 0.000045;
+                x * (-x).exp()
+            };
+            let impact = 5.0 * tap(t) - 1.4 * tap(t - 0.00135) + probe(t);
+            let fade = ((LENGTH - t) / 0.006).min(1.0);
+            (fade * (impact + wood * (t / 0.00025).min(1.0))) as f32
         })
-        .collect()
+        .collect();
+    let peak = sound.iter().fold(0.0_f32, |a, x| a.max(x.abs()));
+    let gain = level as f32 / peak.max(f32::EPSILON);
+    sound.iter_mut().for_each(|x| *x *= gain);
+    sound
 }
 
-fn glide(t: f64) -> f64 {
-    let (from, to, length, level) = GLIDE;
+// Быстрый спад высоты под стуком даёт энергию во всём диапазоне измерения эха.
+fn probe(t: f64) -> f64 {
+    let length = 0.020;
     if t >= length {
         return 0.0;
     }
-    let ratio = (to / from).ln();
-    let phase = 2.0 * PI * from * length / ratio * ((t / length * ratio).exp() - 1.0);
-    let edge = (t / 0.0005).min((length - t) / 0.005).min(1.0);
-    level * edge * phase.sin()
+    let slope = (90.0_f64 / 4800.0).ln() / length;
+    let phase = TAU * 4800.0 * (t * slope).exp_m1() / slope;
+    let edge = (t / 0.0003).min((length - t) / 0.004).min(1.0);
+    0.85 * edge * phase.sin()
 }

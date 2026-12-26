@@ -53,6 +53,9 @@ pub struct Settings {
     pub nudge_ms: i32,
     /// 0..100.
     pub volume: u8,
+    pub bass: bool,
+    pub bass_auto: bool,
+    pub bass_volume: u8,
     pub tempo: u16,
     /// Щёлкать в темпе `tempo`.
     pub metronome: bool,
@@ -76,6 +79,9 @@ impl Default for Settings {
             tuning: 0,
             nudge_ms: 0,
             volume: 80,
+            bass: false,
+            bass_auto: true,
+            bass_volume: 65,
             tempo: 83,
             metronome: true,
             subtitles: true,
@@ -103,6 +109,7 @@ impl Settings {
         self.tuning = self.tuning.clamp(*TUNING.start(), *TUNING.end());
         self.nudge_ms = self.nudge_ms.clamp(*NUDGE_MS.start(), *NUDGE_MS.end());
         self.volume = self.volume.min(100);
+        self.bass_volume = self.bass_volume.min(100);
         self.tempo = self.tempo.clamp(*TEMPO.start(), *TEMPO.end());
         self.delays.retain(|d| (0.0..2000.0).contains(&d.ms));
         self

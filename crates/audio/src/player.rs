@@ -3,6 +3,7 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 
+use zd_core::chords::Tuning;
 use zd_core::echo::{
     EchoPath, PLAYING_CLARITY, SOUNDCHECK_CLARITY, SWEEP, TAIL, Tape, TapeRecorder, measure_path,
 };
@@ -251,6 +252,7 @@ impl Listening {
         }
         step.heard = true;
         step.peak = block.peak;
+        bass(sound, &self.ears, self.performer.bass_notes());
         step.hits = strike(sound, &self.ears, hits);
         // Пока выход не разогнался, щелчки отсчёта пропали бы
         if ready {
@@ -272,6 +274,14 @@ impl Listening {
 
     pub fn view(&self, now: Instant) -> View {
         self.performer.view(now)
+    }
+
+    pub fn set_bass(&mut self, enabled: bool, auto: bool) {
+        self.performer.set_bass(enabled, auto);
+    }
+
+    pub fn detected(&self) -> Option<i8> {
+        self.performer.detected().map(Tuning::semitones)
     }
 
     pub fn latency(&self) -> &Latency {
@@ -323,6 +333,14 @@ impl Listening {
     }
 }
 
+fn bass(sound: &mut impl Sound, ears: &Ears, notes: impl Iterator<Item = zd_core::bass::Note>) {
+    for note in notes {
+        if let Some(at) = ears.output_at(note.at) {
+            sound.send(Command::Bass { at, note });
+        }
+    }
+}
+
 /// Отдаёт удары карте на точных отсчётах.
 fn strike(sound: &mut impl Sound, ears: &Ears, hits: Vec<Hit>) -> Vec<(Hit, u64)> {
     hits.into_iter()
@@ -352,6 +370,7 @@ fn click(sound: &mut impl Sound, ears: &Ears, clicks: Vec<Click>) -> Vec<(Click,
 
 /// Показ партии без гитары: нужен только выход.
 pub struct Demo {
+    bass: Option<Tuning>,
     ears: Ears,
     config: Config,
     /// `None`, пока выход не разогнался.
@@ -365,7 +384,12 @@ impl Demo {
             ears,
             config,
             session: None,
+            bass: None,
         }
+    }
+
+    pub fn set_bass(&mut self, tuning: Option<Tuning>) {
+        self.bass = tuning;
     }
 
     pub fn step(mut self, sound: &mut impl Sound) -> Result<(Self, Vec<(Hit, u64)>), SoundError> {
@@ -375,12 +399,14 @@ impl Demo {
         if self.session.is_none() && self.ears.output_is_running() {
             self.session = Some(Session::demo(self.config.clone(), now + SWEEP_IN));
         }
-        let Some(session) = self.session.take() else {
+        let Some(mut session) = self.session.take() else {
             return Ok((self, Vec::new()));
         };
+        session.set_bass(self.bass);
         let ahead = DEMO_AHEAD;
         let (session, hits) = session.update(Input::Due { now, ahead });
-        let (session, clicks) = session.clicks(now, ahead);
+        let (mut session, clicks) = session.clicks(now, ahead);
+        bass(sound, &self.ears, session.bass_notes());
         self.session = Some(session);
         let hits = strike(sound, &self.ears, hits);
         click(sound, &self.ears, clicks);

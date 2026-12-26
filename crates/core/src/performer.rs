@@ -96,6 +96,9 @@ pub struct Performer {
     choice: Choice,
     rate: SampleRate,
     analyzer: Analyzer,
+    bass_mode: Option<bool>,
+    detected: Option<Tuning>,
+    detector: Option<crate::bass::Detector>,
     session: Session,
     latency: Latency,
     heard: Samples,
@@ -122,6 +125,9 @@ impl Performer {
             choice,
             rate,
             analyzer,
+            bass_mode: None,
+            detected: None,
+            detector: None,
             session,
             latency,
             heard: Samples(0),
@@ -134,19 +140,78 @@ impl Performer {
         }
     }
 
+    pub fn set_bass(&mut self, enabled: bool, auto: bool) {
+        let mode = (enabled && self.trial.is_none()).then_some(auto);
+        if self.bass_mode == mode {
+            return;
+        }
+        self.bass_mode = mode;
+        // Выключение баса не должно сбивать трекер гитары посреди игры.
+        self.detector = None;
+        if !auto {
+            self.detected = None;
+            self.analyzer.tune(self.choice.tuning);
+        }
+        let tuning = self.detected.unwrap_or(self.choice.tuning);
+        self.session.set_bass(mode.map(|_| tuning));
+    }
+
+    pub fn detected(&self) -> Option<Tuning> {
+        self.detected
+    }
+
+    pub fn bass_notes(&mut self) -> impl Iterator<Item = crate::bass::Note> + '_ {
+        self.session.bass_notes()
+    }
+
+    fn detect(
+        &mut self,
+        view: &View,
+        frame: &crate::analyzer::Frame,
+        chroma: &crate::chords::Chroma,
+    ) {
+        if self.bass_mode != Some(true) || self.detected.is_some() {
+            return;
+        }
+        let Some((beat, _)) = view.position else {
+            self.detector = None;
+            return;
+        };
+        if view.counting || view.deaf || frame.steady < 0.42 || frame.rms < 0.003 {
+            return;
+        }
+        let Some(part) = self.choice.score.get(view.cycle) else {
+            return;
+        };
+        let chord = if view.phase == Phase::Locking {
+            part.chords[0]
+        } else {
+            part.chords[(beat.0 as usize / 4) % 4]
+        };
+
+        let detector = self.detector.get_or_insert_with(crate::bass::Detector::new);
+        if let Some(tuning) = detector.hear(chroma, chord) {
+            self.detected = Some(tuning);
+            self.analyzer.tune(tuning);
+            self.session.set_bass(Some(tuning));
+            self.detector = None;
+        }
+    }
+
     /// Слышит очередной блок и отдаёт удары, которые пора назначить. `now`: текущее время.
     #[must_use]
     pub fn hear(mut self, block: Block<'_>, now: Instant) -> (Self, Vec<Hit>) {
         self.heard.0 += block.mic.len() as u64;
         let mut frames = Vec::with_capacity(4);
         self.analyzer
-            .push(block.mic, block.reference, |f| frames.push(f));
-        for frame in &frames {
+            .push_with_chroma(block.mic, block.reference, |f, c| frames.push((f, c)));
+        for (frame, chroma) in &frames {
             self.level = frame.rms;
             let since = self.rate.duration(Samples(self.heard.0 - frame.end.0));
             let at = block.end - since - ONSET_LAG;
             (self.session, _) = self.session.update(Input::Frame { frame, at });
             let view = self.session.view(at);
+            self.detect(&view, frame, chroma);
             let score = &self.choice.score;
             self.trial = self.trial.map(|trial| trial.hear(frame, at, &view, score));
         }

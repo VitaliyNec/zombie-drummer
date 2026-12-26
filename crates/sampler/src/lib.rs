@@ -3,6 +3,7 @@
 //!
 //! После загрузки [`Sampler::render`] не выделяет память: его зовёт поток звуковой карты.
 
+mod bass;
 mod clicks;
 mod convolver;
 mod dynamics;

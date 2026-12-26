@@ -128,6 +128,7 @@ fn setup(start: usize) -> Setup {
             trial: false,
         },
         kit: KitName::Zeppelin,
+        bass: Default::default(),
         volume: volume_gain(80.0),
         remembered: None,
         record: None,

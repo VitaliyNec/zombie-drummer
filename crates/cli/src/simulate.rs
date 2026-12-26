@@ -63,6 +63,8 @@ pub struct Outcome {
     /// Какой программа считала задержку в начале и после каждого уточнения.
     pub delays: Vec<Seconds>,
     pub accuracy: Option<Accuracy>,
+    /// Только удары, назначенные после первого замера задержки во время игры.
+    pub recovered: Option<Accuracy>,
     pub hits: usize,
     /// Когда звучали щелчки метронома.
     pub clicks: Vec<Instant>,
@@ -84,6 +86,15 @@ pub struct Outcome {
 ///
 /// `rate`: частота микрофона, частота выхода берётся у `kits`.
 pub fn play(kits: &Kits, rate: SampleRate, options: &Options) -> Result<Outcome, String> {
+    play_with_bass(kits, rate, options, false)
+}
+
+fn play_with_bass(
+    kits: &Kits,
+    rate: SampleRate,
+    options: &Options,
+    bass: bool,
+) -> Result<Outcome, String> {
     let failed = |e: &dyn std::fmt::Display| e.to_string();
     let take = guitar::play(rate, options.bpm, options.cycles, 0);
     let quiet = (options.quiet.0 * rate.hz()) as usize;
@@ -117,6 +128,10 @@ pub fn play(kits: &Kits, rate: SampleRate, options: &Options) -> Result<Outcome,
         trial: options.trial,
     };
     let mut listening = Listening::new(&mut sound, ears, choice, latency, Search::Inline, false);
+    if bass {
+        listening.set_bass(true, true);
+        sound.send(zd_audio::sound::Command::BassVolume(volume_gain(65.0)));
+    }
     let mut hits = Vec::new();
     // Когда гитара смолкнет, проверять уже нечего
     let end = time_of(take.strums.last().ok_or("в записи нет ударов")?.0);
@@ -126,10 +141,14 @@ pub fn play(kits: &Kits, rate: SampleRate, options: &Options) -> Result<Outcome,
     let mut drums = 0.0;
     let mut delays = vec![listening.latency().seconds()];
     let mut checked = None;
+    let mut recovered_from = None;
     while !sound.is_over() {
         let step;
         (listening, step) = listening.step(&mut sound);
         let step = step.map_err(|e| failed(&e))?;
+        if step.found.is_some() && checked.is_none() && sound.now() >= time_of(Instant(0.0)) {
+            recovered_from.get_or_insert(hits.len());
+        }
         // Когда удар начался на самом деле, а не когда программа этого хотела
         hits.extend(step.hits.into_iter().map(|(hit, at)| Hit {
             at: clocks.output(at as f64),
@@ -172,11 +191,13 @@ pub fn play(kits: &Kits, rate: SampleRate, options: &Options) -> Result<Outcome,
         .map(|(at, place)| (time_of(at), place))
         .collect();
     let guitar_at = beats.first().ok_or("в записи нет ни одной доли")?.0;
+    let truth = Truth::new(beats);
     let guitar: f64 = take.audio.iter().map(|&x| f64::from(x).powi(2)).sum();
     Ok(Outcome {
         checked,
         delays,
-        accuracy: Truth::new(beats).compare(&hits, options.room.delay),
+        accuracy: truth.compare(&hits, options.room.delay),
+        recovered: recovered_from.and_then(|i| truth.compare(&hits[i..], options.room.delay)),
         hits: hits.len(),
         clicks,
         strums,
@@ -243,6 +264,15 @@ pub fn run(options: &Options) -> Result<(), String> {
             ms(a.p95),
             a.lost_percent
         ),
+    }
+    if let Some(a) = outcome.recovered {
+        println!(
+            "После замера в игре: {} ударов, медиана {:.1} мс, p95 {:.1} мс, мимо {:.1} %",
+            a.compared,
+            ms(a.median),
+            ms(a.p95),
+            a.lost_percent
+        );
     }
     println!("Прогон занял {:.1} с", clock.elapsed().as_secs_f64());
     Ok(())
@@ -324,6 +354,17 @@ mod tests {
     }
 
     #[test]
+    fn bass_in_the_microphone_does_not_disrupt_the_clock() {
+        let rate = SampleRate::new(48_000).unwrap();
+        let kits = Kits::load(rate).unwrap();
+        let case = options(1.0, 0.2, 100.0);
+        let outcome = play_with_bass(&kits, rate, &case, true).unwrap();
+        let (median, lost) = report(&case, &outcome);
+        assert_eq!(outcome.starts, 1);
+        assert!(median <= 12.0 && lost <= 1.0);
+    }
+
+    #[test]
     fn follows_the_guitar_with_two_clocks_and_loud_drums() {
         let mut cases = Vec::new();
         for ppm in [-100.0, 100.0] {
@@ -394,6 +435,10 @@ mod tests {
         assert_eq!(outcome.checked, None);
         println!("задержки: {:?}", outcome.delays);
         assert!((outcome.delays.last().unwrap().0 - 0.25).abs() < 0.002);
+        let recovered = outcome.recovered.expect("после замера нет ударов");
+        println!("После замера: {recovered:?}");
+        assert!(recovered.compared * 2 >= outcome.accuracy.unwrap().compared);
+        assert!(recovered.median.0 <= 0.012 && recovered.lost_percent <= 1.0);
     }
 
     #[test]

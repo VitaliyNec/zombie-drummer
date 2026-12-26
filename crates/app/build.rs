@@ -48,7 +48,7 @@ fn main() -> io::Result<()> {
         .set_language(LANGUAGE)
         .set("ProductName", "Барабани до Zombie")
         .set("FileDescription", "Барабани до Zombie")
-        .set("OriginalFilename", "zombie-drummer.exe")
+        .set("OriginalFilename", "ZombieDrummer.exe")
         .set(
             "LegalCopyright",
             "Звуки: AVL Drumkits, Glen MacArthur, CC BY-SA 3.0",

@@ -62,11 +62,21 @@ struct Strum {
 
 /// `transpose`: каподастр или пониженный строй, полутоны.
 pub fn play(rate: SampleRate, bpm: f64, cycles: usize, transpose: i32) -> Take {
+    play_with_tempo(rate, |_| bpm, cycles, transpose)
+}
+
+pub fn play_with_tempo(
+    rate: SampleRate,
+    tempo: impl Fn(usize) -> f64,
+    cycles: usize,
+    transpose: i32,
+) -> Take {
     let hz = rate.hz();
     let mut rng = Rng(1);
     let beats = cycles * 16;
     let mut times = vec![LEAD];
     for i in 0..=beats + 2 {
+        let bpm = tempo(i);
         // Восемь шагов на долю, как в JS: там темп может меняться внутри доли
         let end = (0..8).fold(times[i], |t, _| t + 60.0 / bpm / 8.0);
         times.push(end);

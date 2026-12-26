@@ -26,6 +26,23 @@ use crate::player::{Checked, Demo, Listening, Search, soundcheck};
 use crate::sound::{Command, Sound, SoundError};
 use crate::tape::{LastMinute, Take};
 
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BassMix {
+    pub enabled: bool,
+    pub auto: bool,
+    pub volume: u8,
+}
+
+impl BassMix {
+    fn gain(self) -> f32 {
+        if self.enabled {
+            zd_sampler::volume_gain(f32::from(self.volume))
+        } else {
+            0.0
+        }
+    }
+}
+
 /// Громче этого вход считается перегруженным.
 const OVERLOAD: f32 = 0.99;
 /// Сколько держится предупреждение о перегрузке.
@@ -40,6 +57,7 @@ const GUESS: f64 = 0.01;
 /// Всё, что нужно для запуска.
 #[derive(Clone, Debug)]
 pub struct Setup {
+    pub bass: BassMix,
     pub devices: Devices,
     pub choice: Choice,
     pub kit: KitName,
@@ -53,6 +71,7 @@ pub struct Setup {
 
 #[derive(Clone, Debug)]
 pub enum Request {
+    Bass(BassMix),
     Listen(Setup),
     /// Партия без гитары.
     Demo(Setup),
@@ -94,6 +113,7 @@ pub enum Delay {
 
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Snapshot {
+    pub detected: Option<i8>,
     pub stage: Stage,
     /// Громкость гитары без барабанов.
     pub level: f64,
@@ -322,6 +342,7 @@ impl<S: Studio> Worker<S> {
                         // Остальное относится к игре, а она не идёт
                         Request::Stop
                         | Request::Order(_)
+                        | Request::Bass(_)
                         | Request::Volume(_)
                         | Request::Kit(_)
                         | Request::Record(_) => continue,
@@ -389,6 +410,8 @@ impl<S: Studio> Worker<S> {
             Search::Background,
             setup.record.is_some(),
         );
+        listening.set_bass(setup.bass.enabled, setup.bass.auto);
+        sound.send(Command::BassVolume(setup.bass.gain()));
         self.logged = Health::default();
         let ended = loop {
             while let Some(request) = self.next_request() {
@@ -396,6 +419,11 @@ impl<S: Studio> Worker<S> {
                     Request::Order(order) => {
                         remember(&mut setup.choice, &order);
                         listening = listening.order(order);
+                    }
+                    Request::Bass(bass) => {
+                        setup.bass = bass;
+                        listening.set_bass(bass.enabled, bass.auto);
+                        sound.send(Command::BassVolume(bass.gain()));
                     }
                     Request::Volume(volume) => {
                         setup.volume = volume;
@@ -448,6 +476,7 @@ impl<S: Studio> Worker<S> {
             self.log_troubles(health, sound.dropped());
             self.publish(|s| {
                 s.stage = Stage::Listening(view);
+                s.detected = listening.detected();
                 s.level = listening.level();
                 s.overloaded = overloaded;
                 s.delay = known(listening.latency());
@@ -521,6 +550,8 @@ impl<S: Studio> Worker<S> {
             silent: false,
         };
         let mut demo = Demo::new(&mut sound, ears, config);
+        demo.set_bass(setup.bass.enabled.then_some(setup.choice.tuning));
+        sound.send(Command::BassVolume(setup.bass.gain()));
         self.show(Stage::Demo(None));
         self.played = true;
         let mut over = None;
@@ -537,6 +568,11 @@ impl<S: Studio> Worker<S> {
                             // Без гитары нет ни первой доли, ни задержки
                             Order::Downbeat(_) | Order::Nudge(_) => demo,
                         };
+                    }
+                    Request::Bass(bass) => {
+                        setup.bass = bass;
+                        demo.set_bass(bass.enabled.then_some(setup.choice.tuning));
+                        sound.send(Command::BassVolume(bass.gain()));
                     }
                     Request::Volume(volume) => {
                         setup.volume = volume;
@@ -717,6 +753,7 @@ fn ends_the_job(request: &Request) -> bool {
     match request {
         Request::Listen(_) | Request::Demo(_) | Request::Measure(_) | Request::Stop => true,
         Request::Order(_)
+        | Request::Bass(_)
         | Request::Volume(_)
         | Request::Kit(_)
         | Request::SaveTape(_)

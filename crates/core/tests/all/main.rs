@@ -2,6 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod accuracy;
+mod bass;
 mod files;
 mod golden;
 #[allow(dead_code, reason = "удары нужны только проверке в zd-cli")]

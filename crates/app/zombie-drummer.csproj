@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <CargoPackage>zd-app</CargoPackage>
-    <CargoProgram>zombie-drummer</CargoProgram>
+    <CargoProgram>ZombieDrummer</CargoProgram>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 </Project>

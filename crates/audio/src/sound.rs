@@ -27,6 +27,11 @@ pub enum Command {
     Silence,
     /// Усиление из [`zd_sampler::volume_gain`].
     Volume(f32),
+    BassVolume(f32),
+    Bass {
+        at: u64,
+        note: zd_core::bass::Note,
+    },
     Mono(bool),
     Kit(KitName),
 }

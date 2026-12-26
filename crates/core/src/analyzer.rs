@@ -64,6 +64,7 @@ struct ChromaBin {
 pub struct Analyzer {
     rate: SampleRate,
     hop: usize,
+    chroma: Chroma,
     templates: [Chroma; Chord::COUNT],
     decimator: Decimator,
     reference_decimator: Decimator,
@@ -104,6 +105,7 @@ impl Analyzer {
         Self {
             rate,
             hop,
+            chroma: [0.0; 24],
             templates: Chord::ALL.map(|c| template(c, tuning)),
             decimator,
             reference_decimator: Decimator::new(rate),
@@ -164,6 +166,15 @@ impl Analyzer {
     /// Если копии выхода нет или она короче, недостающее считается тишиной.
     /// Нечисловые значения заменяются нулём: одно такое навсегда испортило бы фильтры.
     pub fn push(&mut self, mic: &[f32], reference: &[f32], mut on_frame: impl FnMut(Frame)) {
+        self.push_with_chroma(mic, reference, |frame, _| on_frame(frame));
+    }
+
+    pub(crate) fn push_with_chroma(
+        &mut self,
+        mic: &[f32],
+        reference: &[f32],
+        mut on_frame: impl FnMut(Frame, Chroma),
+    ) {
         let sane = |x: f32| if x.abs() <= SANE_LEVEL { x } else { 0.0 };
         let reference = reference.iter().copied().chain(std::iter::repeat(0.0));
         for (&x, r) in mic.iter().zip(reference) {
@@ -184,7 +195,7 @@ impl Analyzer {
             self.until_frame -= 1;
             if self.until_frame == 0 {
                 self.until_frame = self.hop;
-                on_frame(self.frame());
+                on_frame(self.frame(), self.chroma);
             }
         }
     }
@@ -240,6 +251,10 @@ impl Analyzer {
         ((flux - floor) / (self.peak * 0.75 - floor + 1e-6)).clamp(0.0, 1.0)
     }
 
+    pub(crate) fn tune(&mut self, tuning: Tuning) {
+        self.templates = Chord::ALL.map(|c| template(c, tuning));
+    }
+
     fn compare_chords(&mut self) -> [f32; Chord::COUNT] {
         let magnitudes = self.chroma_fft.of(&self.clean);
         self.tones.hear(magnitudes);
@@ -249,6 +264,7 @@ impl Analyzer {
             chroma[m.pitch] = (f64::from(chroma[m.pitch]) + level) as f32;
         }
         normalize(&mut chroma);
+        self.chroma = chroma;
         self.templates.each_ref().map(|t| {
             let dot: f64 = chroma
                 .iter()

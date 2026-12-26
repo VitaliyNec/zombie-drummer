@@ -968,3 +968,23 @@ fn nothing_sticks_out_at_the_smallest_size() {
         }
     }
 }
+
+#[test]
+fn bass_controls_work_while_playing() {
+    let mut screen = Screen::new(playing());
+    assert_eq!(screen.click("Бас-гітара"), ["Bass(true)"]);
+    screen.settle();
+    assert!(screen.model.settings.bass_auto);
+    assert_eq!(
+        screen.click("Автовизначення тональності"),
+        ["BassAuto(false)"]
+    );
+    screen.settle();
+    let at = screen.place("Гучність баса");
+    let slider = screen.click_at(at + vec2(100.0, 30.0));
+    assert!(
+        !slider.is_empty() && slider.iter().all(|m| m.starts_with("BassVolume")),
+        "{slider:?}"
+    );
+    assert_eq!(screen.click("Бас-гітара"), ["Bass(false)"]);
+}

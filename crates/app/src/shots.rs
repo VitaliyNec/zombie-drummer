@@ -1,7 +1,7 @@
 //! Окно без звука и микрофона. Только в отладочной сборке:
-//! `zombie-drummer --shots папка` снимает заранее заданные состояния,
-//! `zombie-drummer --dance секунды` играет партию беззвучно и меряет плавность,
-//! `zombie-drummer --fall main|game` нарочно падает.
+//! `ZombieDrummer --shots папка` снимает заранее заданные состояния,
+//! `ZombieDrummer --dance секунды` играет партию беззвучно и меряет плавность,
+//! `ZombieDrummer --fall main|game` нарочно падает.
 
 use std::collections::VecDeque;
 use std::fs;

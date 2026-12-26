@@ -232,6 +232,7 @@ fn is_near(sounds: &[Instant], at: Instant, tail: f64) -> bool {
 }
 
 pub struct Session {
+    bass: Option<crate::bass::Bass>,
     config: Config,
     fps: f64,
     /// `None`: показ партии без гитары.
@@ -260,6 +261,16 @@ pub struct Session {
 }
 
 impl Session {
+    pub fn set_bass(&mut self, tuning: Option<crate::chords::Tuning>) {
+        if self.bass.as_ref().map(|b| b.tuning) != tuning {
+            self.bass = tuning.map(crate::bass::Bass::new);
+        }
+    }
+
+    pub fn bass_notes(&mut self) -> impl Iterator<Item = crate::bass::Note> + '_ {
+        self.bass.iter_mut().flat_map(|b| b.notes.drain(..))
+    }
+
     /// Слушает гитару. `fps`: частота кадров анализа.
     pub fn listening(config: Config, fps: f64) -> Self {
         Self::new(config, fps, Some(Tracker::new(fps)), State::Waiting)
@@ -290,6 +301,7 @@ impl Session {
             ..self.config
         };
         Self {
+            bass: self.bass,
             metronome: self.metronome,
             ..Self::listening(config, self.fps)
         }
@@ -297,6 +309,7 @@ impl Session {
 
     fn new(config: Config, fps: f64, tracker: Option<Tracker>, state: State) -> Self {
         Self {
+            bass: None,
             config,
             fps,
             tracker,
@@ -493,6 +506,7 @@ impl Session {
         let Some(tracker) = self.tracker.as_mut() else {
             return;
         };
+        let playing = matches!(self.state, State::Playing { .. });
         let run = match &mut self.state {
             State::Finished { .. } | State::Waiting => return,
             State::Locking { run, .. } | State::Playing { run, .. } => run,
@@ -540,7 +554,13 @@ impl Session {
             frame.onset
         };
         let hearing = sounding && !deaf;
-        tracker.step(onset, &frame.scores, &chords, hearing);
+        tracker.advance(
+            onset,
+            &frame.scores,
+            &chords,
+            hearing,
+            playing && hearing && at >= self.sung_until,
+        );
         let bpm = run.clock.bpm();
         let step = Seconds(1.0 / self.fps);
         if let Some(metronome) = &self.metronome
@@ -548,6 +568,10 @@ impl Session {
             && (bpm.0 / metronome.bpm().0 - 1.0).abs() < SAME_TEMPO
         {
             tracker.click();
+        }
+        if let Some(bass) = &mut self.bass {
+            let clear = hearing && !own && at >= self.sung_until && gate.loud;
+            bass.listen(frame.scores, clear, run.clock.beat_at(at));
         }
         self.heard = Chord::likely(frame.scores.map(f64::from)).filter(|_| hearing);
         self.frames = self.frames.wrapping_add(1);
@@ -587,10 +611,16 @@ impl Session {
         // Пока барабаны молчат, темп ещё только ловится: осторожничать рано
         let source = if at < self.sung_until && !locking {
             Source::Voice
+        } else if !locking && at >= self.deaf_until && run.quiet.0 == 0.0 {
+            Source::PlayingGuitar
         } else {
             Source::Guitar
         };
         run.clock = match run.clock.follow(&estimate, at, source) {
+            // В паузе трекер только прогнозирует. Переносить такт по такому прогнозу нельзя.
+            Followed::Jumped(_) if run.quiet.0 > 0.0 || at < self.deaf_until => {
+                Clock::new(run.clock.beat_at(at), at, run.clock.bpm())
+            }
             Followed::Smoothly(clock) => clock,
             Followed::Jumped(clock) => {
                 run.cursor = None;
@@ -661,6 +691,18 @@ impl Session {
                 }
                 break;
             };
+            if let (Some(bass), Some(entry), Some(part)) =
+                (&mut self.bass, enters_at, self.config.score.get(cycle))
+                && !self.config.silent
+            {
+                let first = from.0.max(entry.0).max((n * BEATS) as f64).ceil() as usize;
+                let end = (to.0.ceil() as usize).min((n + 1) * BEATS);
+                for i in first..end {
+                    let beat = Beat(i as f64);
+                    let chord = part.chords[(i % BEATS) / 4];
+                    bass.schedule(i, chord, run.clock.time_of(beat) - delay, run.clock.bpm());
+                }
+            }
             let events = self.config.score.get(cycle).map_or(&[][..], |c| &c.events);
             for event in events {
                 let beat = Beat::in_cycle(n, event.at);

@@ -3455,7 +3455,7 @@ dependencies = [
 
 [[package]]
 name = "zd-app"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "assert_no_alloc",
  "eframe",
@@ -3472,7 +3472,7 @@ dependencies = [
 
 [[package]]
 name = "zd-audio"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "assert_no_alloc",
  "log",
@@ -3486,7 +3486,7 @@ dependencies = [
 
 [[package]]
 name = "zd-cli"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "assert_no_alloc",
  "claxon",
@@ -3497,7 +3497,7 @@ dependencies = [
 
 [[package]]
 name = "zd-core"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "claxon",
  "midly",
@@ -3509,7 +3509,7 @@ dependencies = [
 
 [[package]]
 name = "zd-sampler"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "assert_no_alloc",
  "claxon",

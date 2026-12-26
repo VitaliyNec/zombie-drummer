@@ -17,6 +17,9 @@ const CLICK_GAIN: f64 = 0.3;
 const CHORD_LAG: f64 = 0.1;
 /// Штраф за смену темпа.
 const TEMPO_LAMBDA: f64 = 90.0;
+/// Во время игры оставляем 1% вероятности на более широкую смену темпа.
+const CHANGE_WEIGHT: f64 = 0.01;
+const CHANGE_LAMBDA: f64 = 10.0;
 /// Разброс темпа, когда он ещё только угадан.
 pub const WIDE: f64 = 0.13;
 /// Разброс темпа, когда он уже известен.
@@ -64,6 +67,7 @@ pub struct Tracker {
     tempos: Vec<Tempo>,
     /// Вероятности перехода между темпами, построчно.
     transitions: Vec<f64>,
+    flexible: Vec<f64>,
     chord_lag: usize,
     // Рабочие буферы
     before: Vec<f64>,
@@ -88,7 +92,7 @@ impl Tracker {
             });
             len += if len < 80 { 1 } else { 2 };
         }
-        let transitions = tempos
+        let transitions: Vec<f64> = tempos
             .iter()
             .flat_map(|from| {
                 let row = tempos.iter().map(|to| {
@@ -99,10 +103,21 @@ impl Tracker {
             })
             .collect();
         let count = tempos.len();
+        let mut flexible = transitions.clone();
+        for (from, row) in tempos.iter().zip(flexible.chunks_exact_mut(count)) {
+            // Логарифм даёт одинаковую цену ускорению и обратному замедлению.
+            let weight =
+                |to: &Tempo| (-CHANGE_LAMBDA * (to.len as f64 / from.len as f64).ln().abs()).exp();
+            let sum: f64 = tempos.iter().map(weight).sum();
+            for (p, to) in row.iter_mut().zip(&tempos) {
+                *p = (1.0 - CHANGE_WEIGHT) * *p + CHANGE_WEIGHT * weight(to) / sum;
+            }
+        }
         Self {
             fps,
             tempos,
             transitions,
+            flexible,
             chord_lag: round_half_up(CHORD_LAG * fps) as usize,
             before: vec![0.0; count],
             after: vec![0.0; count],
@@ -152,11 +167,22 @@ impl Tracker {
         chords: &[Chord; 4],
         active: bool,
     ) {
+        self.advance(onset, scores, chords, active, false);
+    }
+
+    pub(crate) fn advance(
+        &mut self,
+        onset: f64,
+        scores: &[f32; Chord::COUNT],
+        chords: &[Chord; 4],
+        active: bool,
+        flexible: bool,
+    ) {
         for t in &mut self.tempos {
             let n = t.cells.len();
             t.head = (t.head + n - 1) % n;
         }
-        self.change_tempo();
+        self.change_tempo(flexible);
         let total = self.weigh(onset, scores, chords, active);
         self.rescale(total, 1e-12);
     }
@@ -180,14 +206,19 @@ impl Tracker {
     }
 
     /// Смена темпа на границах долей.
-    fn change_tempo(&mut self) {
+    fn change_tempo(&mut self, flexible: bool) {
+        let transitions = if flexible {
+            &self.flexible
+        } else {
+            &self.transitions
+        };
         let count = self.tempos.len();
         for beat in 0..BEATS {
             for (x, t) in self.before.iter_mut().zip(&self.tempos) {
                 *x = t.cells[t.beat_start(beat)];
             }
             self.after.fill(0.0);
-            for (mass, row) in self.before.iter().zip(self.transitions.chunks_exact(count)) {
+            for (mass, row) in self.before.iter().zip(transitions.chunks_exact(count)) {
                 for (to, p) in self.after.iter_mut().zip(row) {
                     *to += mass * p;
                 }

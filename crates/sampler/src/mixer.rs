@@ -159,6 +159,7 @@ pub struct Sampler {
     sweep_at: Option<u64>,
     /// Метроном: тоже мимо обработки.
     clicks: Clicks,
+    bass: crate::bass::Bass,
     /// Готовый кусок звука и сколько из него уже отдано.
     ready: [[f32; 2]; QUANTUM],
     taken: usize,
@@ -209,6 +210,7 @@ impl Sampler {
             sweep: sweep(kits_rate),
             sweep_at: None,
             clicks: Clicks::new(rate),
+            bass: crate::bass::Bass::new(rate),
             ready: [[0.0; 2]; QUANTUM],
             taken: QUANTUM,
             next: 0,
@@ -252,6 +254,14 @@ impl Sampler {
     }
 
     /// Из колонок играем моно: путь до микрофона один, и барабаны вычитаются чище.
+    pub fn set_bass_volume(&mut self, gain: f32) {
+        self.bass.set_gain(gain);
+    }
+
+    pub fn bass_note(&mut self, at: u64, note: zd_core::bass::Note) {
+        self.bass.queue(at, note);
+    }
+
     pub fn set_mono(&mut self, mono: bool) {
         self.mono = mono;
     }
@@ -260,6 +270,7 @@ impl Sampler {
         self.voices.silence(self.next);
         self.sweep_at = None;
         self.clicks.silence();
+        self.bass.silence();
     }
 
     /// Заполняет `out`; `first`: номер его первого отсчёта от запуска выхода.
@@ -320,7 +331,8 @@ impl Sampler {
                 let x = now.checked_sub(at).and_then(|k| self.sweep.get(k as usize));
                 frame.iter_mut().for_each(|y| *y += x.unwrap_or(&0.0));
             }
-            frame.iter_mut().for_each(|x| *x *= self.volume);
+            let bass = self.bass.sample(now);
+            frame.iter_mut().for_each(|x| *x = *x * self.volume + bass);
         }
         self.limiter.process(&mut mix);
         self.ready = mix;

@@ -68,6 +68,9 @@ impl Chord {
 pub struct Tuning(i8);
 
 impl Tuning {
+    pub fn semitones(self) -> i8 {
+        self.0
+    }
     /// `None`, если сдвиг вне `-2..=5` полутонов.
     pub fn new(semitones: i8) -> Option<Self> {
         (-2..=5).contains(&semitones).then_some(Self(semitones))

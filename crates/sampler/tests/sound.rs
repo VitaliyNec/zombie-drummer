@@ -160,3 +160,40 @@ fn a_gap_in_the_output_does_not_shift_later_hits() {
     let start = out.iter().position(|x| *x != [0.0; 2]).unwrap();
     assert!(start.abs_diff(10_000) <= 1, "{start}");
 }
+
+#[test]
+fn bass_has_independent_gain_and_fades_on_mute() {
+    use zd_core::{
+        bass::Note,
+        time::{Instant, Seconds},
+    };
+    let kits = Kits::load(rate(48_000)).unwrap();
+    let play = |level| {
+        let mut sampler = Sampler::new(kits.clone(), KitName::Zeppelin, 0.0, 1);
+        sampler.set_bass_volume(level);
+        sampler.bass_note(
+            4800,
+            Note {
+                at: Instant(0.1),
+                midi: 45,
+                velocity: 1.0,
+                length: Seconds(0.9),
+            },
+        );
+        let mut samples = render(&mut sampler, 0, 14400, 480);
+        sampler.set_bass_volume(0.0);
+        samples.extend(render(&mut sampler, 14400, 9600, 480));
+        samples
+    };
+    let loud = play(0.8);
+    let soft = play(0.4);
+    assert!(loud[..4800].iter().all(|f| f[0].abs() < 1e-6));
+    assert!(loud[4820..4900].iter().any(|f| f[0].abs() > 0.001));
+    let rms = |samples: &[[f32; 2]]| {
+        (samples.iter().map(|v| v[0].powi(2)).sum::<f32>() / samples.len() as f32).sqrt()
+    };
+    assert!(rms(&loud[6000..14400]) > 0.05);
+    assert!((rms(&loud) / rms(&soft) - 2.0).abs() < 0.02);
+    assert!(rms(&loud[20000..]) < 1e-5);
+    assert_eq!(rms(&play(0.0)), 0.0);
+}

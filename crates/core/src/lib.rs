@@ -3,6 +3,7 @@
 //! Перенос `reference/web/` (`tracker.js`, `session.js`, `echo.js`, `song.js`). Константы те же.
 
 pub mod analyzer;
+pub mod bass;
 pub mod chords;
 pub mod clock;
 mod dsp;

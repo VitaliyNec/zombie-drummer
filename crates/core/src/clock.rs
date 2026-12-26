@@ -5,6 +5,10 @@ use crate::tracker::Estimate;
 
 const PHASE_GAIN: f64 = 0.09;
 const TEMPO_GAIN: f64 = 0.06;
+const CHANGE_TEMPO_GAIN: f64 = 0.28;
+const CHANGE_PHASE_GAIN: f64 = 0.16;
+/// При резкой смене темпа ждём ещё пять оценок (200 мс) вместо целой секунды.
+const CHANGE_ESTIMATES: u32 = 5;
 /// Ниже этой уверенности часы идут по инерции.
 const TRUSTED: f64 = 0.45;
 /// Расхождение, при котором гитарист считается ушедшим, доли.
@@ -34,6 +38,8 @@ pub struct Clock {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Source {
     Guitar,
+    /// Темп уже пойман, гитара слышна и голос её не перекрывает.
+    PlayingGuitar,
     /// Голос громче гитары: трекеру верим меньше.
     Voice,
 }
@@ -88,16 +94,33 @@ impl Clock {
         if estimate.confidence < TRUSTED {
             return Followed::Smoothly(Self::new(now, t, self.bpm));
         }
+        let delta = estimate.bpm.0 / self.bpm.0 - 1.0;
+        // Гитара одновременно опережает долю и ускоряется или отстаёт и замедляется.
+        // При расхождении признаков сохраняем обычное сглаживание.
+        let changing = source == Source::PlayingGuitar
+            && estimate.confidence >= 0.65
+            && delta.abs() > 0.012
+            && error.abs() > 0.015
+            && delta * error > 0.0;
         if error.abs() <= LOST {
             let gain = match source {
-                Source::Guitar => TEMPO_GAIN,
+                Source::PlayingGuitar if changing => CHANGE_TEMPO_GAIN,
+                Source::Guitar | Source::PlayingGuitar => TEMPO_GAIN,
                 Source::Voice => SUNG_TEMPO_GAIN,
             };
             let bpm = self.bpm.0 + gain * (estimate.bpm.0 - self.bpm.0);
-            return Followed::Smoothly(Self::new(Beat(now.0 + PHASE_GAIN * error), t, Bpm(bpm)));
+            let phase = if changing {
+                CHANGE_PHASE_GAIN
+            } else {
+                PHASE_GAIN
+            };
+            return Followed::Smoothly(Self::new(Beat(now.0 + phase * error), t, Bpm(bpm)));
         }
         let (patience, bpm) = match source {
-            Source::Guitar => (LOST_ESTIMATES, estimate.bpm),
+            Source::PlayingGuitar if changing && error.abs() < 1.2 && delta.abs() > 0.06 => {
+                (CHANGE_ESTIMATES, estimate.bpm)
+            }
+            Source::Guitar | Source::PlayingGuitar => (LOST_ESTIMATES, estimate.bpm),
             // Место можно потерять, а темп от этого не меняется
             Source::Voice => (SUNG_LOST_ESTIMATES, self.bpm),
         };

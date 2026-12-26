@@ -94,3 +94,50 @@ recordings! {
     laptop_mic_96 => "laptop-mic-96",
     steady_97_at_44100_hz => "steady-97-44100hz",
 }
+
+/// Меняем темп после двух кругов. Проверяем и показания часов, и реальные удары.
+#[test]
+fn follows_tempo_changes() {
+    let rate = zd_core::time::SampleRate::new(48_000).unwrap();
+    for metronome in [false, true] {
+        for (from, to) in [(80.0, 96.0), (96.0, 80.0), (84.0, 92.0), (92.0, 84.0)] {
+            let take = crate::guitar::play_with_tempo(
+                rate,
+                |beat| if beat < 32 { from } else { to },
+                3,
+                0,
+            );
+            let start = take.beats[32].0;
+            let mut cfg = config();
+            cfg.bpm = Bpm(from);
+            cfg.metronome = metronome.then_some(Bpm(from));
+            let run = replay(&take.audio, rate, Tuning::default(), cfg);
+            // Новый темп должен удержаться хотя бы секунду в пределах 2 BPM.
+            let mut since = None;
+            let settled = run
+                .views
+                .iter()
+                .filter(|(t, _)| *t >= start)
+                .find_map(|(at, view)| {
+                    if !view.position.is_some_and(|(_, b)| (b.0 - to).abs() < 2.0) {
+                        since = None;
+                        return None;
+                    }
+                    let first = *since.get_or_insert(*at);
+                    ((*at - first).0 >= 1.0).then_some((first - start).0)
+                })
+                .expect("новый темп не удержался");
+            let limit = if (from - to).abs() > 10.0 { 3.1 } else { 2.5 };
+            println!("{from} → {to}, метроном {metronome}: {settled:.2} с");
+            assert!(settled < limit);
+            let after = run.hits.partition_point(|h| h.at < start + Seconds(limit));
+            let accuracy = Truth::new(take.beats)
+                .compare(&run.hits[after..], DELAY)
+                .unwrap();
+            assert!(
+                accuracy.compared > 20 && accuracy.lost_percent < 1.0 && accuracy.median.0 < 0.015,
+                "{accuracy:?}"
+            );
+        }
+    }
+}

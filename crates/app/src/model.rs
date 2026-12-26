@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use zd_audio::devices::DeviceInfo;
-use zd_audio::engine::{Delay, Event, Request, Setup, Snapshot, Stage};
+use zd_audio::engine::{BassMix, Delay, Event, Request, Setup, Snapshot, Stage};
 use zd_audio::live::Devices;
 use zd_audio::sound::SoundError;
 use zd_core::midi::{MidiError, MidiPart};
@@ -193,6 +193,9 @@ pub enum Message {
     Nudge(i32),
     Kit(KitName),
     Volume(u8),
+    Bass(bool),
+    BassAuto(bool),
+    BassVolume(u8),
     Tempo(u16),
     Metronome(bool),
     Subtitles(bool),
@@ -401,6 +404,21 @@ impl Model {
         }
     }
 
+    fn bass(&self) -> BassMix {
+        BassMix {
+            enabled: self.settings.bass,
+            auto: self.settings.bass_auto,
+            volume: self.settings.bass_volume,
+        }
+    }
+
+    fn save_bass(&self) -> Vec<Effect> {
+        vec![
+            Effect::SaveSettings,
+            Effect::Engine(Request::Bass(self.bass())),
+        ]
+    }
+
     fn setup(&self) -> Setup {
         let id = |chosen: &Option<Chosen>| chosen.as_ref().map(|c| c.id.clone());
         Setup {
@@ -421,6 +439,7 @@ impl Model {
             },
             kit: self.settings.kit,
             volume: self.volume(),
+            bass: self.bass(),
             remembered: self.settings.delay_for(&self.pair()),
             record: self.record_to(),
         }
@@ -521,7 +540,7 @@ impl Model {
             }
             Message::Tuning(tuning) => {
                 self.settings.tuning = tuning;
-                self.restarted(false)
+                self.restarted(self.settings.bass)
             }
             Message::Nudge(ms) => {
                 self.settings.nudge_ms = ms;
@@ -531,6 +550,18 @@ impl Model {
             Message::Kit(kit) => {
                 self.settings.kit = kit;
                 vec![Effect::SaveSettings, Effect::Engine(Request::Kit(kit))]
+            }
+            Message::Bass(on) => {
+                self.settings.bass = on;
+                self.save_bass()
+            }
+            Message::BassAuto(auto) => {
+                self.settings.bass_auto = auto;
+                self.save_bass()
+            }
+            Message::BassVolume(volume) => {
+                self.settings.bass_volume = volume.min(100);
+                self.save_bass()
             }
             Message::Volume(volume) => {
                 self.settings.volume = volume;

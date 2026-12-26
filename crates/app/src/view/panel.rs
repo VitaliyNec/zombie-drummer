@@ -219,6 +219,56 @@ whistle.",
     if let Some(volume) = volume.show(ui) {
         out.push(Message::Volume(volume));
     }
+    let mut bass = settings.bass;
+    if ui
+        .checkbox(&mut bass, l.pick("Бас-гітара", "Bass guitar"))
+        .changed()
+    {
+        out.push(Message::Bass(bass));
+    }
+    if bass {
+        let control = Knob {
+            name: l.pick("Гучність баса", "Bass volume"),
+            value: settings.bass_volume,
+            range: 0..=100,
+            step: 1.0,
+            text: format!("{} %", settings.bass_volume),
+        };
+        if let Some(volume) = control.show(ui) {
+            out.push(Message::BassVolume(volume));
+        }
+        let mut auto = settings.bass_auto;
+        if ui
+            .checkbox(
+                &mut auto,
+                l.pick("Автовизначення тональності", "Auto-detect key"),
+            )
+            .changed()
+        {
+            out.push(Message::BassAuto(auto));
+        }
+        let shift = if auto && model.is_listening() {
+            model.live.detected
+        } else {
+            None
+        };
+        let key = ["Dm", "D♯m", "Em", "Fm", "F♯m", "Gm", "G♯m", "Am"]
+            [(shift.unwrap_or(settings.tuning) + 2) as usize];
+        let status = if auto && !model.is_demo() {
+            if shift.is_some() {
+                l.pick("Визначено", "Detected")
+            } else {
+                l.pick("Початкова тональність", "Initial key")
+            }
+        } else {
+            l.pick("Вручну", "Manual")
+        };
+        name(ui, &format!("{status} · {key}"));
+        note(ui, l.pick(
+            "Бас іде за партією та уточнює акорд на слух. Для ручного вибору вимкни автоматичний режим і задай стрій та каподастр.",
+            "Bass follows the chart and adjusts to clear chords. For manual control, turn off auto-detection and set Tuning and capo.",
+        ));
+    }
     let tempo = Knob {
         name: l.pick("Твій темп приблизно", "Your tempo, roughly"),
         value: settings.tempo,

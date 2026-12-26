@@ -288,6 +288,8 @@ pub(crate) fn apply(sampler: &mut Sampler, command: Command) {
         Command::Click { at, accent } => sampler.click(at, accent),
         Command::Sweep { at } => sampler.play_sweep(at),
         Command::Silence => sampler.silence(),
+        Command::BassVolume(gain) => sampler.set_bass_volume(gain),
+        Command::Bass { at, note } => sampler.bass_note(at, note),
         Command::Volume(gain) => sampler.set_volume(gain),
         Command::Mono(mono) => sampler.set_mono(mono),
         Command::Kit(kit) => sampler.set_kit(kit),
