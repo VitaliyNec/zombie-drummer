@@ -1,0 +1,38 @@
+[package]
+name = "zd-audio"
+description = "Устройства, потоки, часы, кольцевые буферы и запись. Весь unsafe проекта живёт здесь"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+zd-core.workspace = true
+zd-sampler.workspace = true
+assert_no_alloc.workspace = true
+log.workspace = true
+rtrb.workspace = true
+rubato.workspace = true
+wasapi.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Performance",
+    "Win32_System_Power",
+    "Win32_System_Threading",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+# Как в рабочем пространстве, но с разрешённым `unsafe`: без него не позвать Windows
+[lints.rust]
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+undocumented_unsafe_blocks = "deny"

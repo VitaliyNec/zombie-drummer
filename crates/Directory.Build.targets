@@ -1,0 +1,25 @@
+<!-- Сборка, очистка и запуск через cargo вместо компилятора C#. -->
+<Project>
+  <PropertyGroup>
+    <Cargo>cargo</Cargo>
+    <!-- Студия, открытая до установки Rust, про cargo ещё не знает -->
+    <Cargo Condition="Exists('$(USERPROFILE)\.cargo\bin\cargo.exe')">"$(USERPROFILE)\.cargo\bin\cargo.exe"</Cargo>
+    <CargoProfile>debug</CargoProfile>
+    <CargoProfile Condition="'$(Configuration)' == 'Release'">release</CargoProfile>
+    <CargoArguments>-p $(CargoPackage)</CargoArguments>
+    <CargoArguments Condition="'$(CargoProfile)' == 'release'">$(CargoArguments) --release</CargoArguments>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CargoProgram)' != ''">
+    <CargoOutput>$(Workspace)\target\$(CargoProfile)\$(CargoProgram).exe</CargoOutput>
+    <RunCommand>$(CargoOutput)</RunCommand>
+    <RunWorkingDirectory>$(Workspace)</RunWorkingDirectory>
+  </PropertyGroup>
+
+  <Target Name="Build">
+    <Exec Command="$(Cargo) build $(CargoArguments)" WorkingDirectory="$(Workspace)" StdOutEncoding="utf-8" StdErrEncoding="utf-8" />
+  </Target>
+  <Target Name="Clean">
+    <Exec Command="$(Cargo) clean $(CargoArguments)" WorkingDirectory="$(Workspace)" StdOutEncoding="utf-8" StdErrEncoding="utf-8" />
+  </Target>
+  <Target Name="Rebuild" DependsOnTargets="Clean;Build" />
+</Project>

@@ -1,0 +1,58 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "zombie-drummer", "crates\app\zombie-drummer.csproj", "{152FB002-E5BB-5D85-BBA7-65563DCBB7DE}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "zd", "crates\cli\zd.csproj", "{C41B179F-6AEA-544C-8970-B6F9FB29EE47}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "zd-core", "crates\core\zd-core.csproj", "{71C789C2-754D-5BE0-8006-FD463A2A9467}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "zd-audio", "crates\audio\zd-audio.csproj", "{83D3CCEA-F6BE-5AE0-8A5D-4C7F01EDF960}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "zd-sampler", "crates\sampler\zd-sampler.csproj", "{B9C6998F-C929-5B5D-AC98-737C8EA68043}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Описание", "Описание", "{EEBC8D4F-15F8-5BCD-92C2-3A40B09F90F2}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+		TZ.md = TZ.md
+		CLAUDE.md = CLAUDE.md
+		Cargo.toml = Cargo.toml
+		clippy.toml = clippy.toml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Решения", "Решения", "{C7CFA9DC-6223-5198-BD12-0B6EADC2F462}"
+	ProjectSection(SolutionItems) = preProject
+		docs\decisions\0001-libraries.md = docs\decisions\0001-libraries.md
+		docs\decisions\0002-first-guitar.md = docs\decisions\0002-first-guitar.md
+		docs\decisions\0003-help.md = docs\decisions\0003-help.md
+		docs\decisions\0004-voice-and-recording.md = docs\decisions\0004-voice-and-recording.md
+		docs\decisions\0005-exclusive-microphone.md = docs\decisions\0005-exclusive-microphone.md
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{152FB002-E5BB-5D85-BBA7-65563DCBB7DE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{152FB002-E5BB-5D85-BBA7-65563DCBB7DE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{152FB002-E5BB-5D85-BBA7-65563DCBB7DE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{152FB002-E5BB-5D85-BBA7-65563DCBB7DE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C41B179F-6AEA-544C-8970-B6F9FB29EE47}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C41B179F-6AEA-544C-8970-B6F9FB29EE47}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C41B179F-6AEA-544C-8970-B6F9FB29EE47}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C41B179F-6AEA-544C-8970-B6F9FB29EE47}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71C789C2-754D-5BE0-8006-FD463A2A9467}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71C789C2-754D-5BE0-8006-FD463A2A9467}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83D3CCEA-F6BE-5AE0-8A5D-4C7F01EDF960}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83D3CCEA-F6BE-5AE0-8A5D-4C7F01EDF960}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B9C6998F-C929-5B5D-AC98-737C8EA68043}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B9C6998F-C929-5B5D-AC98-737C8EA68043}.Release|Any CPU.ActiveCfg = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

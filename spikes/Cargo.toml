@@ -1,0 +1,12 @@
+[workspace]
+resolver = "3"
+members = ["common", "01-raw-capture", "02-clock-drift", "03-ui-egui", "03-ui-iced"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[profile.release]
+lto = "thin"
+strip = true

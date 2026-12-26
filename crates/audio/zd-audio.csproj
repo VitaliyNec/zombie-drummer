@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <CargoPackage>zd-audio</CargoPackage>
+  </PropertyGroup>
+</Project>

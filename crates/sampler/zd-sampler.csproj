@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <CargoPackage>zd-sampler</CargoPackage>
+  </PropertyGroup>
+</Project>

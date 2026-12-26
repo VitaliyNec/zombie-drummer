@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <CargoPackage>zd-cli</CargoPackage>
+    <CargoProgram>zd</CargoProgram>
+    <OutputType>Exe</OutputType>
+    <RunArguments>help</RunArguments>
+  </PropertyGroup>
+</Project>

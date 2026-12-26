@@ -1,0 +1,21 @@
+[package]
+name = "zd-core"
+description = "Анализ гитары, трекер, часы, сессия и партия. Без ввода-вывода, потоков и Windows"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+midly.workspace = true
+realfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+claxon.workspace = true
+proptest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

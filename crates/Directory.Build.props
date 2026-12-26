@@ -1,0 +1,15 @@
+<!-- Общее для проектов Visual Studio и Rider. Они только показывают файлы и вызывают cargo, на .NET здесь ничего нет. -->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UseAppHost>false</UseAppHost>
+    <!-- Изменился ли код, знает cargo, а не студия -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+    <Workspace>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</Workspace>
+    <!-- Служебные файлы студии держим вне исходников -->
+    <BaseIntermediateOutputPath>$(Workspace)\target\studio\$(MSBuildProjectName)\obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(Workspace)\target\studio\$(MSBuildProjectName)\bin\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

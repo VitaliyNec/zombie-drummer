@@ -7,10 +7,18 @@
 # Записи и отчёты, которые программа делает локально
 /out/
 *.wav
+/spikes/dist/
 
-# Среда
+# Текст песни кладёт сюда человек, чужие слова в git не нужны
+/assets/words.txt
+
+# Среда: Visual Studio, Rider, IntelliJ IDEA, VS Code
 .vs/
+*.csproj.user
+*.DotSettings.user
+UpgradeLog*.htm
 .idea/
+*.iml
 .vscode/
 *.log
 Thumbs.db

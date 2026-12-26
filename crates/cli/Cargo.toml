@@ -1,0 +1,20 @@
+[package]
+name = "zd-cli"
+description = "Проверка барабанщика без окна"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "zd"
+path = "src/main.rs"
+
+[dependencies]
+zd-audio.workspace = true
+zd-core.workspace = true
+zd-sampler.workspace = true
+assert_no_alloc.workspace = true
+claxon.workspace = true
+
+[lints]
+workspace = true
