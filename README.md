@@ -1,5 +1,7 @@
 # Zombie Drummer
 
+**English** · [Українська](README.uk.md)
+
 Play *Zombie* by The Cranberries on guitar with a drummer that follows your tempo.
 Zombie Drummer listens through your microphone, speeds up and slows down with you,
 and follows the song from the intro to the outro.
